@@ -1,22 +1,12 @@
 import { Router } from "express";
-import {
-  getCartas,
-  getCartaPorId,
-  postCarta,
-  putCarta,
-  deleteCarta,
-} from "../controllers/carta.controller";
-
+import * as controller from "../controllers/carta.controller";
 import { authGuard } from "../middlewares/authGuard";
 import { roleGuard } from "../middlewares/roleGuard";
-
 const router = Router();
-
-router.get("/", getCartas);
-router.get("/:id", getCartaPorId);
-
-router.post("/", authGuard, roleGuard("admin"), postCarta);
-router.put("/:id", authGuard, roleGuard("admin"), putCarta);
-router.delete("/:id", authGuard, roleGuard("admin"), deleteCarta);
-
+router.get("/", controller.listar);
+router.get("/:id/precios", controller.historico);
+router.get("/:id", controller.buscar);
+router.post("/", authGuard, roleGuard("admin"), controller.crear);
+router.put("/:id", authGuard, roleGuard("admin"), controller.actualizar);
+router.delete("/:id", authGuard, roleGuard("admin"), controller.eliminar);
 export default router;

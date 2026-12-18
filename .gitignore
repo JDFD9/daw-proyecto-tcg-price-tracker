@@ -24,3 +24,16 @@ Thumbs.db
 # Logs
 *.log
 npm-debug.log*
+
+# Artefactos locales de Prisma y herramientas
+backend/generated/
+backend/.agents/
+backend/.claude/
+backend/.windsurf/
+backend/skills-lock.json
+backend/test-db.ts
+tatus
+
+# Archivos locales de Postman
+/.postman/
+/postman/
