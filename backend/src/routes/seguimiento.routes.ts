@@ -1,32 +1,12 @@
-
 import { Router } from "express";
-import {
-  getMisSeguimientos,
-  postSeguimiento,
-  deleteSeguimiento,
-} from "../controllers/seguimiento.controller";
-
+import * as controller from "../controllers/seguimiento.controller";
 import { authGuard } from "../middlewares/authGuard";
-
+import { roleGuard } from "../middlewares/roleGuard";
 const router = Router();
-
-router.get(
-  "/mis-seguimientos",
-  authGuard,
-  getMisSeguimientos
-);
-
-router.post(
-  "/",
-  authGuard,
-  postSeguimiento
-);
-
-router.delete(
-  "/:id",
-  authGuard,
-  deleteSeguimiento
-);
-
+router.use(authGuard,roleGuard("user","admin"));
+router.get("/mis-seguimientos",controller.listar);
+router.get("/",controller.listar);
+router.post("/",controller.crear);
+router.put("/:id",controller.actualizar);
+router.delete("/:id",controller.eliminar);
 export default router;
-

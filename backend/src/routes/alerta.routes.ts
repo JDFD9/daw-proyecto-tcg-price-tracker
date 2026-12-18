@@ -1,0 +1,14 @@
+import { Router } from "express";
+import * as controller from "../controllers/alerta.controller";
+import { authGuard } from "../middlewares/authGuard";
+import { roleGuard } from "../middlewares/roleGuard";
+const router = Router();
+router.use(authGuard);
+router.get("/todas", roleGuard("admin"), controller.listarTodas);
+router.get("/", roleGuard("user", "admin"), controller.listar);
+router.get("/:id", roleGuard("user", "admin"), controller.buscar);
+router.post("/", roleGuard("user", "admin"), controller.crear);
+router.put("/:id", roleGuard("user", "admin"), controller.actualizar);
+router.patch("/:id/lectura", roleGuard("user", "admin"), controller.marcarLeida);
+router.delete("/:id", roleGuard("user", "admin"), controller.eliminar);
+export default router;

@@ -95,6 +95,7 @@ erDiagram
         BOOLEAN activa
         TIMESTAMPTZ fecha_creacion
         TIMESTAMPTZ ultima_notificacion
+        TIMESTAMPTZ fecha_lectura
     }
 ```
 
@@ -176,7 +177,7 @@ implementar la base de datos se recomienda definir:
     duplicar el código de una edición dentro del mismo juego.
 -   `SEGUIMIENTO (id_usuario, id_carta)` como combinación única, para
     impedir que un usuario siga dos veces la misma carta.
--   `PRECIO_HISTORICO.precio >= 0` y `ALERTA.precio_objetivo >= 0`.
+-   `PRECIO_HISTORICO.precio >= 0` y `ALERTA.precio_objetivo > 0`.
 -   `PRECIO_HISTORICO.unidades_disponibles >= 0` cuando el dato no sea
     nulo.
 -   Campos obligatorios (`NOT NULL`) en las claves, nombres y datos
@@ -223,3 +224,7 @@ esquema SQL real y sus dependencias funcionales.
     adelante una entidad conceptual `CARTA_BASE`.
 -   El modelo no incluye pagos, compras ni ventas, ya que quedan fuera
     del MVP inicial.
+
+## Recuperación: restricciones verificadas
+
+La migración inicial conserva las reglas de importes. La migración 20261218000100 añade moneda EUR, tipo MENOR_IGUAL, nombres y código no vacíos, y fecha_lectura nullable para distinguir avisos pendientes de consultados. La fecha de lectura depende de la alerta y no introduce redundancia.
