@@ -5,6 +5,7 @@ Aplicación web para consultar cartas coleccionables, seguir su evolución de pr
 **Autor:** Jesús Diego Fernández Diez · 2.º DAW Virtual · CIFP Avilés · Curso 2026/2027 · Proyecto Intermodular (0379).
 
 - [Repositorio](https://github.com/JDFD9/daw-proyecto-tcg-price-tracker)
+- [Tablero Kanban de GitHub Projects](https://github.com/users/JDFD9/projects/2)
 - [Anteproyecto](Anteproyecto.md)
 - [DER 3FN](docs/der.md) y [diccionario de datos](docs/diccionario_datos.md)
 - [Catálogo de endpoints](docs/api/endpoints.md)
@@ -76,4 +77,4 @@ Importa la colección de Postman, selecciona el entorno adjunto y ejecuta los ca
 
 main es la rama protegida de producción; develop integra las funcionalidades. Crear ramas feature/*, usar Conventional Commits y Pull Requests hacia develop; no modificar ni borrar tags históricos. El tablero deberá reflejar el progreso real y los milestones Hito 2 / Hito 3. La URL del Project debe añadirse cuando se copie desde GitHub.
 
-> Estado: backend preparado para recuperación del Hito 2. Falta integrar los cambios en el repositorio remoto, actualizar el tablero, capturar Postman y completar el nuevo PDF antes de iniciar la entrega del Hito 3.
+> Estado: backend del Hito 2 completado e integrado en develop. Migraciones y seeders verificados, 124 comprobaciones de Postman superadas sin fallos y tablero Kanban actualizado. Frontend pendiente de desarrollo en el Hito 3.

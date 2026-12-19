@@ -5,7 +5,7 @@ Centro: CIFP Avilés
 Curso: 2026/2027
 Autor: Jesús Diego Fernández Diez
 Repositorio: https://github.com/JDFD9/daw-proyecto-tcg-price-tracker
-Tablero: GitHub Projects — TCG Price Tracker - Hito 1
+TTablero: [GitHub Projects — TCG Price Tracker](https://github.com/users/JDFD9/projects/2)
 
 Índice
 Introducción y justificación
