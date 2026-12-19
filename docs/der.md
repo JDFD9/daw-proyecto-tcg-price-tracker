@@ -1,25 +1,21 @@
-# Diagrama Entidad-Relación (DER) --- TCG Price Tracker
+# Diagrama Entidad-Relación (DER) — TCG Price Tracker
 
-Este documento define el modelo de datos inicial de **TCG Price
-Tracker**, una aplicación web para consultar precios de cartas
-coleccionables, guardar cartas en seguimiento y configurar alertas.
+Este documento describe el modelo relacional implementado en
+TCG Price Tracker mediante PostgreSQL y Prisma ORM.
 
 ## 1. Diagrama entidad-relación
 
-El diagrama está escrito en Mermaid. GitHub puede representarlo
-directamente dentro de este archivo Markdown.
-
-``` mermaid
+```mermaid
 erDiagram
-    ROL ||--o{ USUARIO : "asigna"
-    JUEGO ||--o{ EDICION : "contiene"
-    EDICION ||--o{ CARTA : "incluye"
-    USUARIO ||--o{ SEGUIMIENTO : "crea"
-    CARTA ||--o{ SEGUIMIENTO : "es seguida en"
-    USUARIO ||--o{ ALERTA : "configura"
-    CARTA ||--o{ ALERTA : "recibe"
-    CARTA ||--o{ PRECIO_HISTORICO : "registra"
-    FUENTE_PRECIO ||--o{ PRECIO_HISTORICO : "proporciona"
+    ROL ||--o{ USUARIO : asigna
+    JUEGO ||--o{ EDICION : contiene
+    EDICION ||--o{ CARTA : incluye
+    USUARIO ||--o{ SEGUIMIENTO : crea
+    CARTA ||--o{ SEGUIMIENTO : es_seguida
+    USUARIO ||--o{ ALERTA : configura
+    CARTA ||--o{ ALERTA : recibe
+    CARTA ||--o{ PRECIO_HISTORICO : registra
+    FUENTE_PRECIO ||--o{ PRECIO_HISTORICO : proporciona
 
     ROL {
         BIGINT id_rol PK
@@ -72,10 +68,10 @@ erDiagram
         BIGINT id_precio PK
         BIGINT id_carta FK
         BIGINT id_fuente FK
-        NUMERIC(12,2) precio
+        NUMERIC precio "precision 12, escala 2"
         CHAR(3) moneda
         TIMESTAMPTZ fecha_registro
-        INTEGER unidades_disponibles
+        VARCHAR(500) url_referencia
     }
 
     SEGUIMIENTO {
@@ -90,7 +86,7 @@ erDiagram
         BIGINT id_alerta PK
         BIGINT id_usuario FK
         BIGINT id_carta FK
-        NUMERIC(12,2) precio_objetivo
+        NUMERIC precio_objetivo "precision 12, escala 2"
         VARCHAR(30) tipo_condicion
         BOOLEAN activa
         TIMESTAMPTZ fecha_creacion
@@ -101,130 +97,217 @@ erDiagram
 
 ## 2. Descripción de las entidades
 
-  -----------------------------------------------------------------------
-  Entidad                             Finalidad
-  ----------------------------------- -----------------------------------
-  `ROL`                               Define los permisos generales de la
-                                      aplicación, por ejemplo,
-                                      administrador y usuario registrado.
+| Entidad | Descripción |
+|---|---|
+| ROL | Define los perfiles de acceso: administrador y usuario. |
+| USUARIO | Almacena las cuentas, su rol y sus contraseñas mediante hash bcrypt. |
+| JUEGO | Representa un juego de cartas coleccionables. |
+| EDICION | Almacena las colecciones o ediciones de cada juego. |
+| CARTA | Representa una impresión concreta de una carta. |
+| FUENTE_PRECIO | Identifica el proveedor de los precios registrados. |
+| PRECIO_HISTORICO | Guarda cada observación de precio, moneda, fecha, fuente y enlace de referencia. |
+| SEGUIMIENTO | Relaciona usuarios con cartas y almacena sus preferencias de notificación. |
+| ALERTA | Almacena las condiciones de precio configuradas por cada usuario. |
 
-  `USUARIO`                           Guarda los datos de acceso y el
-                                      estado de cada cuenta. La
-                                      contraseña se almacena como hash,
-                                      nunca en texto plano.
-
-  `JUEGO`                             Representa un juego de cartas
-                                      coleccionables, por ejemplo, Magic:
-                                      The Gathering. El diseño permite
-                                      añadir otros juegos en el futuro.
-
-  `EDICION`                           Representa una colección o edición
-                                      publicada para un juego.
-
-  `CARTA`                             Representa una impresión concreta
-                                      de una carta dentro de una edición,
-                                      incluyendo número de coleccionista,
-                                      rareza y acabado.
-
-  `FUENTE_PRECIO`                     Identifica la web o proveedor del
-                                      que se obtienen precios y
-                                      disponibilidad.
-
-  `PRECIO_HISTORICO`                  Guarda cada observación de precio
-                                      y, cuando la fuente lo permita, las
-                                      unidades disponibles en ese
-                                      momento.
-
-  `SEGUIMIENTO`                       Tabla intermedia que relaciona
-                                      usuarios con cartas seguidas y
-                                      guarda preferencias propias de esa
-                                      relación.
-
-  `ALERTA`                            Guarda las condiciones de precio
-                                      configuradas por un usuario para
-                                      una carta.
-  -----------------------------------------------------------------------
+El modelo está formado por nueve entidades, de las cuales siete
+son entidades de negocio, sin contar ROL y USUARIO.
 
 ## 3. Relaciones y cardinalidades
 
--   **ROL 1:N USUARIO:** un rol puede asignarse a muchos usuarios; cada
-    usuario tiene un rol.
--   **JUEGO 1:N EDICION:** un juego puede tener muchas ediciones; cada
-    edición pertenece a un juego.
--   **EDICION 1:N CARTA:** una edición puede contener muchas cartas;
-    cada carta del modelo pertenece a una edición.
--   **USUARIO N:M CARTA mediante SEGUIMIENTO:** un usuario puede seguir
-    muchas cartas y una carta puede ser seguida por muchos usuarios.
-    `SEGUIMIENTO` resuelve la relación e incluye atributos propios:
-    fecha de alta y estado de las notificaciones.
--   **USUARIO 1:N ALERTA:** un usuario puede crear varias alertas; cada
-    alerta pertenece a un usuario.
--   **CARTA 1:N ALERTA:** una carta puede tener alertas de distintos
-    usuarios o varias condiciones; cada alerta apunta a una carta.
--   **CARTA 1:N PRECIO_HISTORICO:** una carta puede acumular muchas
-    observaciones de precio.
--   **FUENTE_PRECIO 1:N PRECIO_HISTORICO:** una fuente puede
-    proporcionar muchas observaciones históricas.
+### Relaciones 1:N
 
-## 4. Claves y restricciones recomendadas
+- ROL — USUARIO: un rol puede estar asignado a varios usuarios.
+- JUEGO — EDICION: un juego puede contener varias ediciones.
+- EDICION — CARTA: una edición puede contener varias cartas.
+- CARTA — PRECIO_HISTORICO: una carta puede disponer de
+  múltiples registros históricos de precio.
+- FUENTE_PRECIO — PRECIO_HISTORICO: una fuente puede proporcionar
+  múltiples observaciones de precio.
+- USUARIO — ALERTA: un usuario puede configurar varias alertas.
+- CARTA — ALERTA: una carta puede estar asociada a varias alertas.
 
-Además de las claves primarias y foráneas mostradas en el diagrama, al
-implementar la base de datos se recomienda definir:
+### Relación N:M
 
--   `USUARIO.email` como único y obligatorio.
--   `ROL.nombre`, `JUEGO.nombre` y `FUENTE_PRECIO.nombre` como únicos.
--   `EDICION (id_juego, codigo)` como combinación única, para evitar
-    duplicar el código de una edición dentro del mismo juego.
--   `SEGUIMIENTO (id_usuario, id_carta)` como combinación única, para
-    impedir que un usuario siga dos veces la misma carta.
--   `PRECIO_HISTORICO.precio >= 0` y `ALERTA.precio_objetivo > 0`.
--   `PRECIO_HISTORICO.unidades_disponibles >= 0` cuando el dato no sea
-    nulo.
--   Campos obligatorios (`NOT NULL`) en las claves, nombres y datos
-    imprescindibles para cada entidad.
--   Índices en las claves foráneas y en
-    `PRECIO_HISTORICO (id_carta, fecha_registro)` para agilizar las
-    búsquedas de historial.
+La relación entre USUARIO y CARTA es de muchos a muchos y se
+resuelve mediante la entidad intermedia SEGUIMIENTO.
 
-Los valores de `tipo_condicion` deben limitarse a los tipos de alerta
-que implemente la aplicación. Para el MVP puede bastar una alerta cuando
-el precio sea menor o igual al precio objetivo.
+Un usuario puede seguir varias cartas y una carta puede ser
+seguida por diferentes usuarios.
 
-## 5. Justificación de la tercera forma normal (3FN)
+La tabla SEGUIMIENTO contiene atributos propios de la relación:
 
-El modelo está planteado para aproximarse a la **tercera forma normal
-(3FN)** siguiendo estos criterios:
+- fecha_alta.
+- notificaciones_activas.
 
-1.  **Primera forma normal (1FN):** cada atributo contiene un único
-    valor por fila; no se almacenan listas de cartas, fuentes o alertas
-    dentro de una misma columna.
-2.  **Segunda forma normal (2FN):** las entidades utilizan claves
-    primarias simples. En `SEGUIMIENTO`, la relación entre usuario y
-    carta se representa en una fila independiente y sus atributos
-    dependen de esa relación completa; además, se recomienda la
-    restricción única `(id_usuario, id_carta)`.
-3.  **Tercera forma normal (3FN):** los datos de rol, juego, edición y
-    fuente se almacenan en sus propias entidades. Por ejemplo, el nombre
-    de un juego no se repite en cada carta ni los datos de una fuente se
-    repiten en cada precio; las claves foráneas enlazan esas entidades.
+La restricción UNIQUE sobre id_usuario e id_carta impide que
+un mismo usuario siga dos veces la misma carta.
 
-La validación definitiva de 3FN deberá comprobarse al desarrollar el
-esquema SQL real y sus dependencias funcionales.
+## 4. Claves y restricciones de integridad
 
-## 6. Alcance y decisiones del modelo
+### Claves primarias y foráneas
 
--   El modelo contempla un catálogo de cartas, ediciones, fuentes de
-    precios, histórico, seguimiento personal y alertas.
--   Los datos de precio y disponibilidad dependen de lo que ofrezca cada
-    fuente y de sus condiciones de acceso.
--   `CARTA` representa una impresión concreta de una carta, no
-    necesariamente el concepto abstracto de la carta en todos sus
-    idiomas, ediciones y acabados. Si el proyecto necesita comparar
-    todas las impresiones de una misma carta, se podrá añadir más
-    adelante una entidad conceptual `CARTA_BASE`.
--   El modelo no incluye pagos, compras ni ventas, ya que quedan fuera
-    del MVP inicial.
+Todas las entidades disponen de una clave primaria de tipo BIGINT.
 
-## Recuperación: restricciones verificadas
+Las claves foráneas garantizan la integridad referencial entre
+las diferentes entidades.
 
-La migración inicial conserva las reglas de importes. La migración 20261218000100 añade moneda EUR, tipo MENOR_IGUAL, nombres y código no vacíos, y fecha_lectura nullable para distinguir avisos pendientes de consultados. La fecha de lectura depende de la alerta y no introduce redundancia.
+### Restricciones UNIQUE
+
+- ROL.nombre.
+- USUARIO.email.
+- JUEGO.nombre.
+- FUENTE_PRECIO.nombre.
+- EDICION (id_juego, codigo).
+- SEGUIMIENTO (id_usuario, id_carta).
+
+### Restricciones CHECK
+
+- PRECIO_HISTORICO.precio debe ser mayor o igual que cero.
+- ALERTA.precio_objetivo debe ser mayor que cero.
+- PRECIO_HISTORICO.moneda debe ser EUR.
+- ALERTA.tipo_condicion debe ser MENOR_IGUAL.
+- JUEGO.nombre no puede estar vacío.
+- EDICION.codigo no puede estar vacío.
+- CARTA.nombre no puede estar vacío.
+
+### Otras reglas
+
+- Los campos obligatorios utilizan NOT NULL.
+- PRECIO_HISTORICO.url_referencia es obligatorio.
+- La API valida que la URL de referencia sea HTTPS de Cardmarket.
+- Los precios utilizan NUMERIC(12,2).
+- Las contraseñas se almacenan mediante bcrypt con coste 12.
+- Existe un índice sobre id_carta y fecha_registro
+  en PRECIO_HISTORICO para facilitar las consultas históricas.
+
+## 5. Integridad referencial
+
+Se utiliza ON DELETE RESTRICT para evitar la eliminación
+accidental de entidades que mantienen registros relacionados.
+
+Se utiliza ON DELETE CASCADE en las relaciones entre USUARIO
+y sus recursos personales, SEGUIMIENTO y ALERTA.
+
+Estas reglas permiten mantener la coherencia de los datos
+y evitar registros huérfanos.
+
+## 6. Justificación de la tercera forma normal (3FN)
+
+### Primera forma normal (1FN)
+
+Todos los atributos contienen valores atómicos.
+
+No se almacenan listas de cartas, precios o alertas dentro
+de un único campo.
+
+Cada seguimiento, alerta y observación de precio se registra
+en una fila independiente.
+
+### Segunda forma normal (2FN)
+
+Todas las entidades disponen de una clave primaria.
+
+Los atributos de cada entidad dependen de su identificador.
+
+Los atributos propios de SEGUIMIENTO dependen de la relación
+completa entre el usuario y la carta.
+
+### Tercera forma normal (3FN)
+
+Los atributos que no forman parte de una clave dependen de
+la clave de su entidad y no de otros atributos no clave.
+
+Los datos de juegos, ediciones, cartas, roles y fuentes
+se almacenan en entidades independientes.
+
+Por ejemplo:
+
+- El nombre de un juego no se duplica en cada carta.
+- El nombre de un rol no se almacena en Usuario.
+- Los datos de una fuente no se duplican en cada precio.
+- Los seguimientos se almacenan en una tabla intermedia.
+
+El estado de una alerta se calcula a partir de sus fechas
+de notificación y lectura, evitando almacenar información
+redundante.
+
+Estas decisiones justifican la normalización del modelo
+hasta la tercera forma normal.
+
+## 7. Migraciones de la base de datos
+
+La persistencia se gestiona mediante Prisma Migrate.
+
+### Migración inicial
+
+20261118151322_inicial
+
+Crea las entidades, claves primarias, claves foráneas,
+restricciones de unicidad e importes e índices.
+
+### Migración de recuperación
+
+20261218000100_validaciones_alertas
+
+Añade:
+
+- Campo fecha_lectura en ALERTA.
+- Restricción de moneda EUR.
+- Restricción de condición MENOR_IGUAL.
+- Validación de nombres y códigos no vacíos.
+
+## 8. Datos de demostración
+
+| Entidad | Registros iniciales |
+|---|---:|
+| ROL | 2 |
+| USUARIO | 10 |
+| JUEGO | 10 |
+| EDICION | 10 |
+| CARTA | 20 |
+| FUENTE_PRECIO | 10 |
+| PRECIO_HISTORICO | 60 |
+| SEGUIMIENTO | 10 |
+| ALERTA | 10 |
+| Total | 142 |
+
+Los datos se generan mediante un seeder de Prisma.
+
+Cardmarket es la única fuente operativa. Las otras nueve
+fuentes son registros de demostración inactivos.
+
+Los precios iniciales son ficticios y se utilizan
+exclusivamente para comprobar el funcionamiento del sistema.
+
+## 9. Alcance del modelo
+
+El modelo permite gestionar:
+
+- Registro y autenticación de usuarios.
+- Catálogo de juegos, ediciones y cartas.
+- Fuentes de precios.
+- Histórico de precios.
+- Seguimientos personales.
+- Alertas de precio.
+- Control de acceso mediante roles.
+
+El MVP no incluye compras, ventas, pagos, extracción
+automática de precios ni disponibilidad en tiempo real.
+
+## 10. Tecnologías utilizadas
+
+- PostgreSQL.
+- Prisma ORM.
+- Prisma Migrate.
+- TypeScript.
+- Mermaid para la representación del DER.
+
+## Autor
+
+Jesús Diego Fernández Diez
+
+2.º DAW Virtual — CIFP Avilés
+
+Proyecto Intermodular — Curso 2026/2027
+
+Recuperación del Hito 2: Backend, persistencia y seguridad.

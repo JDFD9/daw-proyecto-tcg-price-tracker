@@ -63,6 +63,34 @@ En una base vacía, el seed crea 2 roles, 10 usuarios, 10 juegos, 10 ediciones, 
 | Usuario | user2@cifpaviles.es | User1234! |
 
 Únicamente para desarrollo. El seed no restablece la contraseña de cuentas ya existentes.
+## Reconstrucción de la base de datos de pruebas
+
+El proyecto dispone de un comando único para reconstruir
+la persistencia mediante Prisma Migrate y Seeders.
+
+En PostgreSQL debe existir previamente una base de datos
+llamada `tcg_price_tracker_reset_test`.
+
+Desde la carpeta backend, en PowerShell:
+
+```powershell
+$env:NODE_ENV = "development"
+$env:SEED_DEMO = "true"
+npm.cmd run db:reset
+```
+
+El comando:
+
+1. Reconstruye la base de datos de pruebas.
+2. Aplica las migraciones de Prisma.
+3. Genera el cliente Prisma.
+4. Ejecuta el seeder de demostración.
+5. Genera los 142 registros iniciales.
+
+Por seguridad, solamente opera sobre la base de pruebas
+local y no modifica la base de datos habitual del proyecto.
+
+No debe utilizarse con datos de producción.
 
 ## Pruebas
 
