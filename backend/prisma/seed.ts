@@ -4,7 +4,10 @@ import bcrypt from "bcrypt";
 import { prisma } from "../src/config/prisma";
 
 async function main() {
-  console.log("Iniciando seed de TCG Price Tracker...");
+  if (process.env.NODE_ENV === "production" || process.env.SEED_DEMO !== "true") {
+    throw new Error("El seed es solo para desarrollo. Configura SEED_DEMO=true fuera de producción.");
+  }
+  console.log("Iniciando seed de demostración de TCG Price Tracker (precios ficticios)...");
 
   // 1. Roles
   const adminRol = await prisma.rol.upsert({
@@ -39,12 +42,7 @@ async function main() {
 
     const usuario = await prisma.usuario.upsert({
       where: { email },
-      update: {
-        nombre: esAdmin ? "Administrador" : `Usuario ${i}`,
-        id_rol: esAdmin ? adminRol.id_rol : userRol.id_rol,
-        password_hash: esAdmin ? adminPassword : userPassword,
-        activo: true,
-      },
+      update: {},
       create: {
         nombre: esAdmin ? "Administrador" : `Usuario ${i}`,
         email,
@@ -85,6 +83,19 @@ async function main() {
     juegos.push(juego);
   }
 
+  // Catálogo sintético reconocible como demostración, no fichas reales.
+  const demos = [
+    ["Dominio arcano", "Custodio del maná", "Ráfaga del alba"],
+    ["Horizontes de energía", "Explorador eléctrico", "Guardián del bosque"],
+    ["Guardianes del duelo", "Dragón de cristal", "Escudo espectral"],
+    ["Rutas del tesoro", "Capitán del arrecife", "Mapa de la tormenta"],
+    ["Reino de tinta", "Guardián de la biblioteca", "Estrella de tinta"],
+    ["Arena de leyendas", "Defensor de acero", "Golpe de ceniza"],
+    ["Mundo digital", "Centinela de datos", "Núcleo brillante"],
+    ["Frontera estelar", "Piloto de la frontera", "Crucero de exploración"],
+    ["Senderos perdidos", "Viajera del valle", "Faro de los caminos"],
+    ["Campos de batalla", "Custodio de la grieta", "Oráculo de la niebla"],
+  ];
   // 4. Ediciones de demostración
   const ediciones = [];
 
@@ -100,7 +111,8 @@ async function main() {
       create: {
         id_juego: juegos[i].id_juego,
         codigo: `DEMO-${i + 1}`,
-        nombre: `Edición de prueba ${i + 1}`,
+        nombre: `DEMO · ${demos[i][0]}`,
+        fecha_lanzamiento: new Date("2026-09-01T00:00:00Z"),
       },
     });
 
@@ -112,14 +124,14 @@ async function main() {
 
   for (let i = 0; i < ediciones.length; i++) {
     for (let j = 1; j <= 2; j++) {
-      const nombre = `Carta Demo ${i + 1}-${j}`;
+      const nombre = `DEMO · ${demos[i][j]}`;
       const numero = String(j).padStart(3, "0");
 
       let carta = await prisma.carta.findFirst({
         where: {
           id_edicion: ediciones[i].id_edicion,
           numero_coleccionista: numero,
-          nombre,
+          nombre: { in: [nombre, `Carta Demo ${i + 1}-${j}`] },
         },
       });
 
@@ -153,30 +165,30 @@ async function main() {
     },
   });
 
-  // 7. Precios históricos ficticios
-  for (let i = 0; i < cartas.length; i++) {
-    const precio = ((i + 1) * 1.25).toFixed(2);
-    const fecha = new Date("2026-10-01T12:00:00Z");
-
-    const existente = await prisma.precioHistorico.findFirst({
-      where: {
-        id_carta: cartas[i].id_carta,
-        id_fuente: fuente.id_fuente,
-        fecha_registro: fecha,
-      },
+  // 9 fuentes de prueba inactivas completan el catálogo sin incorporar
+  // otras fuentes operativas. No representan comercios reales.
+  for (let i = 1; i <= 9; i++) {
+    await prisma.fuentePrecio.upsert({
+      where: { nombre: `Fuente DEMO inactiva ${i}` },
+      update: { activa: false },
+      create: { nombre: `Fuente DEMO inactiva ${i}`, url_base: `https://fuente-${i}.example.invalid`, activa: false },
     });
+  }
 
-    if (!existente) {
-      await prisma.precioHistorico.create({
-        data: {
-          id_carta: cartas[i].id_carta,
-          id_fuente: fuente.id_fuente,
-          precio,
-          moneda: "EUR",
-          fecha_registro: fecha,
-          url_referencia: "https://www.cardmarket.com",
-        },
+  // Precios exclusivamente ficticios: tres fechas por carta.
+  for (let i = 0; i < cartas.length; i++) {
+    for (let j = 0; j < 3; j++) {
+      const fecha = new Date(Date.UTC(2026, 9, 1 + j * 7, 12));
+      const existente = await prisma.precioHistorico.findFirst({
+        where: { id_carta: cartas[i].id_carta, id_fuente: fuente.id_fuente, fecha_registro: fecha },
       });
+      if (!existente) {
+        await prisma.precioHistorico.create({
+          data: { id_carta: cartas[i].id_carta, id_fuente: fuente.id_fuente,
+            precio: ((i+1)*1.25+j*0.15).toFixed(2), moneda: "EUR", fecha_registro: fecha,
+            url_referencia: "https://www.cardmarket.com" },
+        });
+      }
     }
   }
 

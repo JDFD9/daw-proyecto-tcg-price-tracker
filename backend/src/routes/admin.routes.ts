@@ -1,0 +1,11 @@
+import { Router } from "express";
+import * as controller from "../controllers/admin.controller";
+import { authGuard } from "../middlewares/authGuard";
+import { roleGuard } from "../middlewares/roleGuard";
+const router = Router();
+router.get("/fuentes",controller.fuentes);
+router.get("/fuentes/todas",authGuard,roleGuard("admin"),controller.todasFuentes);
+router.get("/roles",authGuard,roleGuard("admin"),controller.roles);
+router.get("/usuarios",authGuard,roleGuard("admin"),controller.usuarios);
+router.patch("/usuarios/:id/activo",authGuard,roleGuard("admin"),controller.cambiarActivo);
+export default router;

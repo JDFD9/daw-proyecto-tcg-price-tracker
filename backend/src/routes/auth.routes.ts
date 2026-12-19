@@ -1,30 +1,10 @@
-
-
 import { Router } from "express";
-import { loginController } from "../controllers/auth.controller";
-import { authGuard } from "../middlewares/authGuard";
+import { loginController, registroController } from "../controllers/auth.controller";
+import { authGuard, type AuthRequest } from "../middlewares/authGuard";
 import { roleGuard } from "../middlewares/roleGuard";
-
 const router = Router();
-
+router.post("/register", registroController);
 router.post("/login", loginController);
-
-router.get("/me", authGuard, (req, res) => {
-  res.status(200).json({
-    mensaje: "Acceso autorizado",
-    usuario: req.usuario,
-  });
-});
-
-router.get(
-  "/admin",
-  authGuard,
-  roleGuard("admin"),
-  (_req, res) => {
-    res.status(200).json({
-      mensaje: "Bienvenido al área de administración",
-    });
-  }
-);
-
+router.get("/me", authGuard, (req: AuthRequest, res) => { res.json({ data: req.usuario }); });
+router.get("/admin", authGuard, roleGuard("admin"), (_req, res) => { res.json({ data: { mensaje: "Bienvenido al área de administración" } }); });
 export default router;

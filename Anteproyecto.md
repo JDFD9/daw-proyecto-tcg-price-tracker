@@ -5,7 +5,7 @@ Centro: CIFP Avilés
 Curso: 2026/2027
 Autor: Jesús Diego Fernández Diez
 Repositorio: https://github.com/JDFD9/daw-proyecto-tcg-price-tracker
-Tablero: GitHub Projects — TCG Price Tracker - Hito 1
+TTablero: [GitHub Projects — TCG Price Tracker](https://github.com/users/JDFD9/projects/2)
 
 Índice
 Introducción y justificación
@@ -231,7 +231,7 @@ ALERTA: almacena las condiciones de precio configuradas por los usuarios.
 Las entidades USUARIO y ROL gestionan la autenticación y los permisos, pero no se contabilizan como entidades de negocio.
 
 8.2. Relaciones
-JUEGO 1:N CARTA: un juego contiene varias cartas y cada carta pertenece a un juego.
+JUEGO 1:N EDICION: un juego tiene varias ediciones y cada edición pertenece a un juego; las cartas se vinculan al juego a través de su edición.
 EDICION 1:N CARTA: una edición puede incluir varias cartas y cada carta se asocia a la edición correspondiente.
 CARTA 1:N PRECIO_HISTORICO: una carta dispone de varios registros históricos de precio.
 FUENTE_PRECIO 1:N PRECIO_HISTORICO: una fuente identifica el origen de los registros de precios.

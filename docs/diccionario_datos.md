@@ -108,7 +108,7 @@ Almacena observaciones de precios introducidas manualmente.
 | id_carta | BIGINT | No | FK → CARTA | Carta asociada |
 | id_fuente | BIGINT | No | FK → FUENTE_PRECIO | Fuente de referencia |
 | precio | NUMERIC(12,2) | No | CHECK >= 0 | Precio registrado |
-| moneda | CHAR(3) | No | DEFAULT 'EUR' | Código de moneda |
+| moneda | CHAR(3) | No | DEFAULT 'EUR', CHECK = 'EUR' | Moneda única del MVP |
 | fecha_registro | TIMESTAMPTZ | No | DEFAULT CURRENT_TIMESTAMP | Fecha de consulta |
 | url_referencia | VARCHAR(500) | No | — | Enlace del producto |
 
@@ -138,10 +138,11 @@ Almacena las condiciones de precio configuradas por los usuarios.
 | id_usuario | BIGINT | No | FK → USUARIO | Usuario propietario |
 | id_carta | BIGINT | No | FK → CARTA | Carta asociada |
 | precio_objetivo | NUMERIC(12,2) | No | CHECK > 0 | Umbral configurado |
-| tipo_condicion | VARCHAR(30) | No | DEFAULT 'MENOR_IGUAL' | Tipo de condición |
+| tipo_condicion | VARCHAR(30) | No | DEFAULT 'MENOR_IGUAL', CHECK = 'MENOR_IGUAL' | Tipo de condición |
 | activa | BOOLEAN | No | DEFAULT TRUE | Estado de la alerta |
 | fecha_creacion | TIMESTAMPTZ | No | DEFAULT CURRENT_TIMESTAMP | Fecha de creación |
 | ultima_notificacion | TIMESTAMPTZ | Sí | — | Último aviso generado |
+| fecha_lectura | TIMESTAMPTZ | Sí | — | Fecha de consulta del último aviso; NULL si está pendiente o no se ha generado |
 
 El valor permitido de `tipo_condicion` en el MVP es `MENOR_IGUAL`.
 
@@ -180,3 +181,7 @@ Este diccionario complementa el archivo `docs/der.md`.
 Ambos documentos definen las mismas nueve entidades, sus relaciones y las restricciones previstas.
 
 La implementación de la base de datos debe mantener la correspondencia con el esquema Prisma y las migraciones versionadas.
+
+## Restricciones adicionales
+
+Las migraciones comprueban que los nombres de JUEGO y CARTA y el código de EDICION no estén vacíos, que el precio sea no negativo y el umbral positivo, y que solo se usen EUR y MENOR_IGUAL. Los valores JSON de BIGINT y Decimal se serializan como cadenas para preservar precisión.

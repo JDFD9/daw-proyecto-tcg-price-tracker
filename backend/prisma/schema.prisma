@@ -124,6 +124,7 @@ model Alerta {
   activa              Boolean   @default(true)
   fecha_creacion      DateTime  @default(now()) @db.Timestamptz(6)
   ultima_notificacion DateTime? @db.Timestamptz(6)
+  fecha_lectura       DateTime? @db.Timestamptz(6)
 
   usuario Usuario @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade)
   carta   Carta   @relation(fields: [id_carta], references: [id_carta], onDelete: Restrict)

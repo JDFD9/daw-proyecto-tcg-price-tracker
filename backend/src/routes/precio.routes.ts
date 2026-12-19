@@ -1,0 +1,11 @@
+import { Router } from "express";
+import * as controller from "../controllers/precio.controller";
+import { authGuard } from "../middlewares/authGuard";
+import { roleGuard } from "../middlewares/roleGuard";
+const router = Router();
+router.get("/", controller.listar);
+router.get("/:id", controller.buscar);
+router.post("/", authGuard, roleGuard("admin"), controller.crear);
+router.put("/:id", authGuard, roleGuard("admin"), controller.actualizar);
+router.delete("/:id", authGuard, roleGuard("admin"), controller.eliminar);
+export default router;
