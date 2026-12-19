@@ -12,7 +12,8 @@
     "db:status": "prisma migrate status",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:integration": "node --import tsx --test tests/api.integration.ts"
+    "test:integration": "node --import tsx --test tests/api.integration.ts",
+    "db:reset": "node scripts/db-reset.cjs"
   },
   "keywords": [],
   "author": "",
